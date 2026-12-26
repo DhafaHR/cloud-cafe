@@ -1,0 +1,4 @@
+# Rahasia & konfigurasi lokal tidak boleh masuk repo
+db.php
+*.local.php
+.env

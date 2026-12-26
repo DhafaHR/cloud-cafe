@@ -2,7 +2,7 @@
 require_once __DIR__ . '/session.php';
 
 if (sudah_login()) {
-    header('Location: dashboard.php');
+    header('Location: pesan.php');
     exit;
 }
 
@@ -24,8 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['username'] = $user['username'];
             $_SESSION['nama'] = $user['nama'];
             $_SESSION['login_di_server'] = SERVER_ID;
-            flash('Selamat datang kembali, ' . $user['nama'] . '!');
-            header('Location: dashboard.php');
+            flash('Selamat datang, ' . $user['nama'] . '! Silakan pilih menu.');
+            header('Location: pesan.php');
             exit;
         }
         $error = 'Username atau password salah.';

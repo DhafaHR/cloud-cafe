@@ -1,6 +1,12 @@
 <?php
 require_once __DIR__ . '/session.php';
 
+// Pengguna yang sudah login langsung diarahkan ke halaman pemesanan.
+if (sudah_login() && !isset($_GET['beranda'])) {
+    header('Location: pesan.php');
+    exit;
+}
+
 $jumlahMenu = 0;
 $menuUnggulan = [];
 $dbError = false;
@@ -21,8 +27,8 @@ render_header('Beranda', 'index.php');
             Setiap kali halaman dimuat, lihat siapa barista yang melayanimu.</p>
         <div class="hero-aksi">
             <?php if (sudah_login()): ?>
-                <a href="dashboard.php" class="btn btn-primary">Buka Dashboard</a>
-                <a href="pesan.php" class="btn btn-ghost">Pesan Sekarang</a>
+                <a href="pesan.php" class="btn btn-primary">Pesan Sekarang</a>
+                <a href="pesanan.php" class="btn btn-ghost">Pesanan Saya</a>
             <?php else: ?>
                 <a href="login.php" class="btn btn-primary">Masuk</a>
                 <?php if (!buat_akun_terkunci()): ?>

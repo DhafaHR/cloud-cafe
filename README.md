@@ -11,12 +11,14 @@ Setiap halaman menampilkan *"Dilayani oleh Barista 1/2"* sesuai server yang mela
 | `config.php` | Memuat `/etc/cloudcafe/db.php`, membaca `/etc/cloudcafe/server_id`, koneksi PDO, flag kunci pendaftaran |
 | `session.php` | Custom session handler: sesi disimpan di tabel `sessions` (login tetap saat pindah server) + helper CSRF |
 | `layout.php` | Header/navbar & footer bersama (penanda server) |
-| `index.php` | Beranda: penanda server + jumlah menu dari DB |
+| `index.php` | Beranda: penanda server + jumlah menu dari DB. Jika sudah login dialihkan ke `pesan.php`; buka `index.php?beranda=1` untuk tetap melihat beranda |
 | `buat_akun.php`, `login.php`, `logout.php` | Autentikasi (`password_hash` / `password_verify`) |
-| `dashboard.php` | Sapaan nama + tautan semua fitur |
+| `pesan.php` | **Halaman utama setelah login.** Pilih beberapa menu (tombol +/−), ringkasan & total otomatis, lalu pesan (Create). `server_id` diambil dari file lokal server |
+| `pesanan.php` | Pesanan Saya: lihat (Read), ubah menu/jumlah (Update), batalkan (Delete) |
+| `menu.php` | Kelola Menu: tambah, lihat, ubah, hapus menu (CRUD tabel `menu`) |
+| `dashboard.php` | Dialihkan ke `pesan.php` (kompatibilitas tautan lama) |
 | `tim.php` | Daftar anggota dari tabel `anggota` |
-| `pesan.php` | Membuat pesanan; `server_id` diambil dari file lokal server |
-| `statistik.php` | Jumlah pesanan per server |
+| `statistik.php` | Jumlah pesanan per server (tautan "Info server" di footer) |
 | `health.php` | Health check ALB: `OK` (200) bila DB terhubung, `DB ERROR` (500) bila tidak |
 | `assets/style.css` | Satu CSS bersama, tanpa dependency eksternal |
 | `schema.sql` | Referensi skema database (opsional) |
@@ -76,9 +78,18 @@ Pilih salah satu:
    ```
    lalu commit dan `git pull` di kedua server.
 
+## Fitur CRUD
+
+| Data | Create | Read | Update | Delete |
+|---|---|---|---|---|
+| Pesanan | `pesan.php` | `pesanan.php` | `pesanan.php` → Ubah | `pesanan.php` → Batalkan |
+| Menu | `menu.php` | `menu.php`, `pesan.php` | `menu.php` → Ubah | `menu.php` → Hapus (hanya menu yang belum pernah dipesan) |
+
+Tidak ada perubahan skema database.
+
 ## Uji load balancing & sesi bersama
 
 1. Buka URL ALB, muat ulang beberapa kali: label *Barista 1/2* berganti.
 2. Login, lalu muat ulang dashboard: tetap login walau server berganti (sesi di tabel `sessions`).
-3. Buat beberapa pesanan, lalu buka **Statistik**: pesanan terbagi per server.
+3. Buat beberapa pesanan, lalu buka **Info server** (`statistik.php`): pesanan terbagi per server.
 4. Matikan Apache di salah satu server: ALB hanya mengirim ke server yang sehat.

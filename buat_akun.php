@@ -2,7 +2,7 @@
 require_once __DIR__ . '/session.php';
 
 if (sudah_login()) {
-    header('Location: dashboard.php');
+    header('Location: pesan.php');
     exit;
 }
 

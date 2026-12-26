@@ -60,3 +60,27 @@ function rupiah($angka): string
 {
     return 'Rp ' . number_format((int) $angka, 0, ',', '.');
 }
+
+/** Ikon sederhana untuk menu berdasarkan namanya. */
+function ikon_menu(string $nama): string
+{
+    $n = strtolower($nama);
+    $peta = [
+        '🍵' => ['matcha', 'teh', 'tea', 'green'],
+        '🧋' => ['boba', 'milk tea', 'thai'],
+        '🍫' => ['coklat', 'cokelat', 'choco'],
+        '🥐' => ['croissant', 'roti', 'bread', 'toast'],
+        '🍰' => ['cake', 'kue', 'brownies', 'cheese', 'waffle'],
+        '🍟' => ['kentang', 'fries', 'snack', 'pisang', 'cireng'],
+        '🍝' => ['nasi', 'mie', 'pasta', 'spaghetti'],
+        '🧊' => ['es ', 'ice', 'iced', 'cold'],
+    ];
+    foreach ($peta as $ikon => $kataKunci) {
+        foreach ($kataKunci as $k) {
+            if (str_contains($n . ' ', $k)) {
+                return $ikon;
+            }
+        }
+    }
+    return '☕';
+}

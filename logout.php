@@ -2,7 +2,7 @@
 require_once __DIR__ . '/session.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_valid()) {
-    header('Location: ' . (sudah_login() ? 'dashboard.php' : 'index.php'));
+    header('Location: ' . (sudah_login() ? 'pesan.php' : 'index.php'));
     exit;
 }
 

@@ -13,7 +13,7 @@ function logo_svg(int $size = 34): string
 function render_header(string $judul, string $aktif = ''): void
 {
     $menu = sudah_login()
-        ? ['dashboard.php' => 'Dashboard', 'pesan.php' => 'Pesan', 'tim.php' => 'Tim', 'statistik.php' => 'Statistik']
+        ? ['pesan.php' => 'Pesan', 'pesanan.php' => 'Pesanan Saya', 'menu.php' => 'Kelola Menu', 'tim.php' => 'Tim']
         : ['index.php' => 'Beranda', 'login.php' => 'Masuk'];
     if (!sudah_login() && !buat_akun_terkunci()) {
         $menu['buat_akun.php'] = 'Daftar';
@@ -32,7 +32,7 @@ function render_header(string $judul, string $aktif = ''): void
 <div class="bg-awan" aria-hidden="true"><span></span><span></span><span></span></div>
 <header class="nav">
     <div class="wrap nav-inner">
-        <a class="brand" href="<?= sudah_login() ? 'dashboard.php' : 'index.php' ?>">
+        <a class="brand" href="<?= sudah_login() ? 'pesan.php' : 'index.php' ?>">
             <?= logo_svg() ?><span>Cloud <b>Café</b></span>
         </a>
         <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Buka menu">
@@ -51,13 +51,14 @@ function render_header(string $judul, string $aktif = ''): void
     </div>
 </header>
 <main class="wrap konten">
+    <noscript><div class="alert alert-info">JavaScript nonaktif: fitur tetap jalan, tapi total belanja tidak dihitung otomatis.</div></noscript>
     <?php foreach (ambil_flash() as $f): ?>
         <div class="alert alert-<?= e($f['tipe']) ?>"><?= e($f['pesan']) ?></div>
     <?php endforeach; ?>
 <?php
 }
 
-function render_footer(): void
+function render_footer(string $scriptTambahan = ''): void
 {
     ?>
 </main>
@@ -66,9 +67,10 @@ function render_footer(): void
         <div class="server-badge server-<?= e(SERVER_ID) ?>" title="Server yang melayani request ini">
             <span class="dot"></span> Dilayani oleh <b>Barista <?= e(SERVER_ID) ?></b>
         </div>
-        <small>© <?= date('Y') ?> Cloud Café · Tugas Besar Komputasi Awan</small>
+        <small>© <?= date('Y') ?> Cloud Café · Tugas Besar Komputasi Awan<?php if (sudah_login()): ?> · <a href="statistik.php">Info server</a><?php endif; ?></small>
     </div>
 </footer>
+<?= $scriptTambahan ?>
 </body>
 </html>
 <?php
