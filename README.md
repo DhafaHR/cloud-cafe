@@ -14,10 +14,13 @@ Setiap halaman menampilkan *"Dilayani oleh Barista 1/2"* sesuai server yang mela
 | `index.php` | Beranda: penanda server + jumlah menu dari DB. Jika sudah login dialihkan ke `pesan.php`; buka `index.php?beranda=1` untuk tetap melihat beranda |
 | `buat_akun.php`, `login.php`, `logout.php` | Autentikasi (`password_hash` / `password_verify`) |
 | `pesan.php` | **Halaman utama setelah login.** Pilih beberapa menu (tombol +/−), ringkasan & total otomatis, lalu pesan (Create). `server_id` diambil dari file lokal server |
-| `pesanan.php` | Pesanan Saya: lihat (Read), ubah menu/jumlah (Update), batalkan (Delete) |
-| `menu.php` | Kelola Menu: tambah, lihat, ubah, hapus menu (CRUD tabel `menu`) |
+| `pesanan.php` | Pesanan saya: lihat (Read), ubah menu/jumlah lewat pop-up (Update), batalkan (Delete) |
+| `menu.php` | Kelola menu: tambah, lihat, ubah, hapus menu (CRUD tabel `menu`). **Khusus akun peran `barista`** |
+| `migrasi_v3.sql` | Migrasi v3: menambah kolom `users.peran` tanpa menghapus data |
+| `assets/tim/<NIM>.jpg` | Foto anggota tim; dicocokkan dengan kolom `nim` di tabel `anggota` |
+| `assets/fonts/` | Font lokal (Bricolage Grotesque, Caveat), tanpa CDN |
 | `dashboard.php` | Dialihkan ke `pesan.php` (kompatibilitas tautan lama) |
-| `tim.php` | Daftar anggota dari tabel `anggota` |
+| `tim.php` | Daftar anggota (dengan foto) dari tabel `anggota`; juga tampil di beranda |
 | `statistik.php` | Jumlah pesanan per server (tautan "Info server" di footer) |
 | `health.php` | Health check ALB: `OK` (200) bila DB terhubung, `DB ERROR` (500) bila tidak |
 | `assets/style.css` | Satu CSS bersama, tanpa dependency eksternal |
@@ -78,14 +81,24 @@ Pilih salah satu:
    ```
    lalu commit dan `git pull` di kedua server.
 
+## Peran akun
+
+- Semua akun baru (dan akun lama setelah migrasi) berperan `pelanggan`: bisa memesan, melihat, mengubah, dan membatalkan pesanannya sendiri.
+- Akun `barista` juga bisa membuka **Kelola menu**. Peran tidak bisa dipilih saat mendaftar; admin menetapkannya lewat database:
+
+```sql
+UPDATE users SET peran = 'barista' WHERE username = 'USERNAME_BARISTA';
+-- mengembalikan: UPDATE users SET peran = 'pelanggan' WHERE username = '...';
+```
+
+Perubahan peran langsung berlaku tanpa login ulang.
+
 ## Fitur CRUD
 
 | Data | Create | Read | Update | Delete |
 |---|---|---|---|---|
 | Pesanan | `pesan.php` | `pesanan.php` | `pesanan.php` → Ubah | `pesanan.php` → Batalkan |
-| Menu | `menu.php` | `menu.php`, `pesan.php` | `menu.php` → Ubah | `menu.php` → Hapus (hanya menu yang belum pernah dipesan) |
-
-Tidak ada perubahan skema database.
+| Menu (barista) | `menu.php` | `menu.php`, `pesan.php` | `menu.php` → Ubah | `menu.php` → Hapus (hanya menu yang belum pernah dipesan) |
 
 ## Uji load balancing & sesi bersama
 

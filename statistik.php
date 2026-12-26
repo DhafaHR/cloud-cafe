@@ -12,10 +12,10 @@ $maks = $data ? max(array_column($data, 'jumlah_pesanan')) : 0;
 
 render_header('Statistik', 'statistik.php');
 ?>
-<div class="judul-seksi">
+<div class="kepala-halaman"><div>
     <h1>Statistik server</h1>
-    <p class="muted">Jumlah pesanan yang dicatat oleh masing-masing web server. Bukti bahwa load balancer membagi beban.</p>
-</div>
+    <p>Jumlah pesanan yang dicatat oleh masing-masing web server. Bukti bahwa load balancer membagi beban.</p>
+</div></div>
 
 <?php if (!$data): ?>
     <div class="kartu kosong">Belum ada pesanan. <a href="pesan.php">Buat pesanan pertama</a>.</div>
@@ -40,17 +40,17 @@ render_header('Statistik', 'statistik.php');
         <div class="kartu">
             <h3>Rincian</h3>
             <table class="tabel">
-                <thead><tr><th>Server</th><th>Pesanan</th><th>Total item</th></tr></thead>
+                <thead><tr><th>Server</th><th class="angka">Pesanan</th><th class="angka">Total item</th></tr></thead>
                 <tbody>
                 <?php foreach ($data as $d): ?>
                     <tr>
                         <td><span class="tag tag-server server-<?= e($d['server_id']) ?>">Barista <?= e($d['server_id']) ?></span></td>
-                        <td><?= (int) $d['jumlah_pesanan'] ?></td>
-                        <td><?= (int) $d['total_item'] ?></td>
+                        <td class="angka"><?= (int) $d['jumlah_pesanan'] ?></td>
+                        <td class="angka"><?= (int) $d['total_item'] ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
-                <tfoot><tr><th>Total</th><th><?= (int) $total ?></th><th><?= (int) array_sum(array_column($data, 'total_item')) ?></th></tr></tfoot>
+                <tfoot><tr><th>Total</th><th class="angka"><?= (int) $total ?></th><th class="angka"><?= (int) array_sum(array_column($data, 'total_item')) ?></th></tr></tfoot>
             </table>
         </div>
     </div>

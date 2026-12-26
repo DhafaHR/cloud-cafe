@@ -93,6 +93,49 @@ function wajib_login(): void
     }
 }
 
+/**
+ * Peran akun yang login: 'barista' atau 'pelanggan'.
+ * Dibaca dari DB setiap kali dipanggil, jadi perubahan peran langsung berlaku tanpa login ulang.
+ * Bila kolom `peran` belum ada (migrasi belum dijalankan), dianggap 'pelanggan'.
+ */
+function peran_saya(): string
+{
+    static $peran = null;
+    if ($peran === null) {
+        $peran = 'pelanggan';
+        if (sudah_login()) {
+            try {
+                $stmt = db()->prepare('SELECT peran FROM users WHERE id = ?');
+                $stmt->execute([$_SESSION['user_id']]);
+                $peran = (string) ($stmt->fetchColumn() ?: 'pelanggan');
+            } catch (PDOException $ex) {
+                $peran = 'pelanggan';
+            }
+        }
+    }
+    return $peran;
+}
+
+function barista(): bool
+{
+    return peran_saya() === 'barista';
+}
+
+function wajib_barista(): void
+{
+    wajib_login();
+    if (!barista()) {
+        http_response_code(403);
+        render_header('Khusus barista');
+        echo '<div class="form-wrap"><div class="kartu kartu-form">'
+            . '<h1>Khusus barista</h1>'
+            . '<p class="sub">Halaman ini hanya untuk akun barista. Minta admin mengubah peran akunmu, lalu muat ulang halaman ini.</p>'
+            . '<a href="pesan.php" class="btn btn-primary btn-block">Kembali ke menu</a></div></div>';
+        render_footer();
+        exit;
+    }
+}
+
 function csrf_token(): string
 {
     if (empty($_SESSION['csrf'])) {

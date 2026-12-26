@@ -1,9 +1,10 @@
 <?php
 /**
- * Kelola Menu: tambah, lihat, ubah, dan hapus menu kafe (CRUD tabel `menu`).
+ * Kelola menu: tambah, lihat, ubah, dan hapus menu kafe (CRUD tabel `menu`).
+ * Hanya untuk akun dengan peran 'barista'.
  */
 require_once __DIR__ . '/session.php';
-wajib_login();
+wajib_barista();
 
 $errors = [];
 $form = ['nama' => '', 'harga' => ''];
@@ -39,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = db()->prepare('SELECT COUNT(*) FROM pesanan WHERE menu_id = ?');
         $stmt->execute([$id]);
         if ((int) $stmt->fetchColumn() > 0) {
-            $errors[] = 'Menu ini sudah ada di pesanan pelanggan, jadi tidak bisa dihapus. Ubah nama atau harganya saja.';
+            $errors[] = 'Menu ini sudah pernah dipesan, jadi tidak bisa dihapus. Ubah nama atau harganya saja.';
         } else {
             try {
                 db()->prepare('DELETE FROM menu WHERE id = ?')->execute([$id]);
@@ -70,13 +71,14 @@ if ($ubah && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     $form = ['nama' => $ubah['nama'], 'harga' => (string) $ubah['harga']];
 }
 
-render_header('Kelola Menu', 'menu.php');
+render_header('Kelola menu', 'menu.php');
 ?>
-<div class="pesan-kepala">
+<div class="kepala-halaman">
     <div>
         <h1>Kelola menu</h1>
-        <p class="muted">Tambah, ubah, atau hapus menu. Perubahan langsung tampil di halaman pesan pada kedua server.</p>
+        <p>Menu yang kamu simpan di sini langsung tampil untuk pelanggan, di kedua server.</p>
     </div>
+    <span class="tag tag-barista">Masuk sebagai barista</span>
 </div>
 
 <?php foreach ($errors as $err): ?>
@@ -88,7 +90,7 @@ render_header('Kelola Menu', 'menu.php');
         <?= csrf_field() ?>
         <input type="hidden" name="aksi" value="<?= $ubah ? 'ubah' : 'tambah' ?>">
         <?php if ($ubah): ?><input type="hidden" name="id" value="<?= (int) $ubah['id'] ?>"><?php endif; ?>
-        <h3><?= $ubah ? 'Ubah menu' : 'Tambah menu baru' ?></h3>
+        <h2><?= $ubah ? 'Ubah ' . e($ubah['nama']) : 'Tambah menu' ?></h2>
         <label>Nama menu
             <input type="text" name="nama" value="<?= e($form['nama']) ?>" required maxlength="100" placeholder="mis. Es Kopi Susu">
         </label>
@@ -103,17 +105,17 @@ render_header('Kelola Menu', 'menu.php');
 
     <div class="kartu tanpa-padding">
         <?php if (!$menu): ?>
-            <p class="kosong">Belum ada menu.</p>
+            <p class="kosong">Belum ada menu. Tambahkan yang pertama lewat formulir di samping.</p>
         <?php else: ?>
             <table class="tabel tabel-data">
-                <thead><tr><th>Menu</th><th>Harga</th><th>Dipesan</th><th></th></tr></thead>
+                <thead><tr><th>Menu</th><th class="angka">Harga</th><th class="angka">Dipesan</th><th><span class="hidden">Aksi</span></th></tr></thead>
                 <tbody>
                 <?php foreach ($menu as $m): ?>
                     <tr class="<?= $ubah && (int) $ubah['id'] === (int) $m['id'] ? 'baris-aktif' : '' ?>">
-                        <td data-label="Menu"><span class="ikon-kecil"><?= ikon_menu($m['nama']) ?></span> <b><?= e($m['nama']) ?></b></td>
-                        <td data-label="Harga"><?= rupiah($m['harga']) ?></td>
-                        <td data-label="Dipesan"><?= (int) $m['dipesan'] ?>×</td>
-                        <td class="aksi">
+                        <td><b><?= e($m['nama']) ?></b></td>
+                        <td data-label="Harga" class="angka"><?= rupiah($m['harga']) ?></td>
+                        <td data-label="Dipesan" class="angka"><?= (int) $m['dipesan'] ?>×</td>
+                        <td class="aksi"><div class="tombol-aksi">
                             <a href="menu.php?ubah=<?= (int) $m['id'] ?>#form-menu" class="btn btn-ghost btn-sm">Ubah</a>
                             <?php if ((int) $m['dipesan'] === 0): ?>
                                 <form method="post" onsubmit="return confirm('Hapus menu <?= e(addslashes($m['nama'])) ?>?');">
@@ -123,9 +125,9 @@ render_header('Kelola Menu', 'menu.php');
                                     <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
                                 </form>
                             <?php else: ?>
-                                <button type="button" class="btn btn-danger btn-sm" disabled title="Sudah pernah dipesan">Hapus</button>
+                                <button type="button" class="btn btn-danger btn-sm" disabled title="Sudah pernah dipesan, tidak bisa dihapus">Hapus</button>
                             <?php endif; ?>
-                        </td>
+                        </div></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

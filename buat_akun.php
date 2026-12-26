@@ -52,11 +52,11 @@ render_header('Buat Akun', 'buat_akun.php');
         <?php if (buat_akun_terkunci()): ?>
             <div class="ikon-besar">🔒</div>
             <h1>Pendaftaran ditutup</h1>
-            <p class="muted">Pembuatan akun baru sedang dikunci oleh admin. Silakan masuk dengan akun yang sudah ada.</p>
+            <p class="sub">Pembuatan akun baru sedang dikunci oleh admin. Silakan masuk dengan akun yang sudah ada.</p>
             <a href="login.php" class="btn btn-primary btn-block">Ke halaman masuk</a>
         <?php else: ?>
             <h1>Buat akun</h1>
-            <p class="muted">Gabung dan mulai pesan kopi dari awan.</p>
+            <p class="sub">Gabung dan mulai pesan kopi dari awan.</p>
             <?php foreach ($errors as $err): ?>
                 <div class="alert alert-error"><?= e($err) ?></div>
             <?php endforeach; ?>

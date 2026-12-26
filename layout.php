@@ -1,22 +1,29 @@
 <?php
 /** Template bersama: header (navbar) dan footer (penanda server). */
 
-function logo_svg(int $size = 34): string
+function logo_svg(int $size = 30): string
 {
+    // Cangkir kopi dengan uap berbentuk awan.
     return '<svg width="' . $size . '" height="' . $size . '" viewBox="0 0 48 48" aria-hidden="true">'
-        . '<path d="M14 15c0-3.3 2.7-6 6-6 1.6-2.4 4.3-4 7.4-4 4.4 0 8 3.3 8.5 7.6 2.3.6 4 2.7 4 5.2 0 3-2.4 5.2-5.4 5.2H15.6c-2.6 0-4.6-2-4.6-4.5 0-2 1.3-3.6 3-4.2z" fill="#fff" opacity=".95"/>'
-        . '<path d="M9 26h28v6c0 6.6-5.4 12-12 12h-4c-6.6 0-12-5.4-12-12v-6z" fill="#c8864a"/>'
-        . '<path d="M37 28h2.5a4.5 4.5 0 010 9H36" fill="none" stroke="#c8864a" stroke-width="3" stroke-linecap="round"/>'
+        . '<path d="M15 16.5a5.5 5.5 0 015.6-5.4 7.2 7.2 0 0113.6 2.2 4.4 4.4 0 01-.9 8.7H16.4a3.9 3.9 0 01-1.4-5.5z" fill="#d9c4a0"/>'
+        . '<path d="M9 26h28v5.5C37 38.4 31.4 44 24.5 44h-3C14.6 44 9 38.4 9 31.5V26z" fill="#f4f2ec"/>'
+        . '<path d="M37 28.5h2a4.5 4.5 0 010 9h-2.6" fill="none" stroke="#f4f2ec" stroke-width="3" stroke-linecap="round"/>'
         . '</svg>';
 }
 
 function render_header(string $judul, string $aktif = ''): void
 {
-    $menu = sudah_login()
-        ? ['pesan.php' => 'Pesan', 'pesanan.php' => 'Pesanan Saya', 'menu.php' => 'Kelola Menu', 'tim.php' => 'Tim']
-        : ['index.php' => 'Beranda', 'login.php' => 'Masuk'];
-    if (!sudah_login() && !buat_akun_terkunci()) {
-        $menu['buat_akun.php'] = 'Daftar';
+    if (sudah_login()) {
+        $menu = ['pesan.php' => 'Menu', 'pesanan.php' => 'Pesanan saya'];
+        if (barista()) {
+            $menu['menu.php'] = 'Kelola menu';
+        }
+        $menu['tim.php'] = 'Tim';
+    } else {
+        $menu = ['index.php' => 'Beranda', 'index.php#tim' => 'Tim', 'login.php' => 'Masuk'];
+        if (!buat_akun_terkunci()) {
+            $menu['buat_akun.php'] = 'Daftar';
+        }
     }
     ?>
 <!DOCTYPE html>
@@ -26,20 +33,18 @@ function render_header(string $judul, string $aktif = ''): void
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($judul) ?> · Cloud Café</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
-    <link rel="stylesheet" href="assets/style.css">
+    <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="<?= asset('assets/style.css') ?>">
 </head>
 <body>
-<div class="bg-awan" aria-hidden="true"><span></span><span></span><span></span></div>
 <header class="nav">
     <div class="wrap nav-inner">
-        <a class="brand" href="<?= sudah_login() ? 'pesan.php' : 'index.php' ?>">
-            <?= logo_svg() ?><span>Cloud <b>Café</b></span>
-        </a>
-        <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Buka menu">
+        <a class="brand" href="<?= sudah_login() ? 'pesan.php' : 'index.php' ?>"><?= logo_svg() ?><span>Cloud Café</span></a>
+        <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Buka menu navigasi">
         <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span></label>
-        <nav class="nav-links">
+        <nav class="nav-links" aria-label="Navigasi utama">
             <?php foreach ($menu as $href => $label): ?>
-                <a href="<?= $href ?>" class="<?= $aktif === $href ? 'aktif' : '' ?>"><?= $label ?></a>
+                <a href="<?= $href ?>" class="<?= $aktif === $href ? 'aktif' : '' ?>" <?= $aktif === $href ? 'aria-current="page"' : '' ?>><?= $label ?></a>
             <?php endforeach; ?>
             <?php if (sudah_login()): ?>
                 <form method="post" action="logout.php" class="nav-logout">
@@ -51,9 +56,8 @@ function render_header(string $judul, string $aktif = ''): void
     </div>
 </header>
 <main class="wrap konten">
-    <noscript><div class="alert alert-info">JavaScript nonaktif: fitur tetap jalan, tapi total belanja tidak dihitung otomatis.</div></noscript>
     <?php foreach (ambil_flash() as $f): ?>
-        <div class="alert alert-<?= e($f['tipe']) ?>"><?= e($f['pesan']) ?></div>
+        <div class="alert alert-<?= e($f['tipe']) ?>" role="status"><?= e($f['pesan']) ?></div>
     <?php endforeach; ?>
 <?php
 }
@@ -64,14 +68,60 @@ function render_footer(string $scriptTambahan = ''): void
 </main>
 <footer class="footer">
     <div class="wrap footer-inner">
-        <div class="server-badge server-<?= e(SERVER_ID) ?>" title="Server yang melayani request ini">
-            <span class="dot"></span> Dilayani oleh <b>Barista <?= e(SERVER_ID) ?></b>
+        <div class="server-badge server-<?= e(SERVER_ID) ?>" title="Web server yang melayani halaman ini">
+            <span class="titik"></span> Dilayani oleh <b>Barista <?= e(SERVER_ID) ?></b>
         </div>
-        <small>© <?= date('Y') ?> Cloud Café · Tugas Besar Komputasi Awan<?php if (sudah_login()): ?> · <a href="statistik.php">Info server</a><?php endif; ?></small>
+        <div class="footer-link">
+            <span>Cloud Café, tugas besar Komputasi Awan <?= date('Y') ?></span>
+            <?php if (sudah_login()): ?><a href="statistik.php">Info server</a><?php endif; ?>
+        </div>
     </div>
 </footer>
 <?= $scriptTambahan ?>
 </body>
 </html>
 <?php
+}
+
+/** Ambil anggota tim dari tabel `anggota` (array kosong bila gagal). */
+function ambil_anggota(): array
+{
+    try {
+        return db()->query('SELECT nama, nim, peran_cafe, peran_cloud FROM anggota ORDER BY id')->fetchAll();
+    } catch (PDOException $ex) {
+        return [];
+    }
+}
+
+/** Kartu foto anggota tim; dipakai di beranda dan tim.php. */
+function render_tim_grid(array $anggota): void
+{
+    if (!$anggota) {
+        echo '<div class="kartu kosong">Data tim belum ada di tabel <code>anggota</code>.</div>';
+        return;
+    }
+    echo '<div class="tim-grid">';
+    foreach ($anggota as $a) {
+        $foto = foto_anggota((string) $a['nim']);
+        ?>
+        <figure class="anggota">
+            <div class="anggota-foto">
+                <?php if ($foto): ?>
+                    <img src="<?= e($foto) ?>" alt="Foto <?= e($a['nama']) ?>, <?= e($a['peran_cafe']) ?>" loading="lazy" width="640" height="800">
+                <?php else: ?>
+                    <div class="inisial" aria-hidden="true"><?= e(inisial($a['nama'])) ?></div>
+                <?php endif; ?>
+            </div>
+            <figcaption>
+                <h3><?= e($a['nama']) ?></h3>
+                <div class="nim">NIM <?= e($a['nim']) ?></div>
+                <div class="peran">
+                    <span class="tag tag-kafe">Di kafe: <?= e($a['peran_cafe']) ?></span>
+                    <span class="tag tag-cloud">Di cloud: <?= e($a['peran_cloud']) ?></span>
+                </div>
+            </figcaption>
+        </figure>
+        <?php
+    }
+    echo '</div>';
 }

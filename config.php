@@ -61,26 +61,34 @@ function rupiah($angka): string
     return 'Rp ' . number_format((int) $angka, 0, ',', '.');
 }
 
-/** Ikon sederhana untuk menu berdasarkan namanya. */
-function ikon_menu(string $nama): string
+
+/** URL aset dengan versi = waktu ubah file, supaya browser tidak memakai CSS/JS lama. */
+function asset(string $path): string
 {
-    $n = strtolower($nama);
-    $peta = [
-        '🍵' => ['matcha', 'teh', 'tea', 'green'],
-        '🧋' => ['boba', 'milk tea', 'thai'],
-        '🍫' => ['coklat', 'cokelat', 'choco'],
-        '🥐' => ['croissant', 'roti', 'bread', 'toast'],
-        '🍰' => ['cake', 'kue', 'brownies', 'cheese', 'waffle'],
-        '🍟' => ['kentang', 'fries', 'snack', 'pisang', 'cireng'],
-        '🍝' => ['nasi', 'mie', 'pasta', 'spaghetti'],
-        '🧊' => ['es ', 'ice', 'iced', 'cold'],
-    ];
-    foreach ($peta as $ikon => $kataKunci) {
-        foreach ($kataKunci as $k) {
-            if (str_contains($n . ' ', $k)) {
-                return $ikon;
-            }
-        }
+    $file = __DIR__ . '/' . $path;
+    return $path . (is_file($file) ? '?v=' . filemtime($file) : '');
+}
+
+/** Foto anggota tim: assets/tim/<NIM>.jpg (null bila belum ada). */
+function foto_anggota(string $nim): ?string
+{
+    $nim = preg_replace('/\D/', '', $nim);
+    $path = "assets/tim/$nim.jpg";
+    return ($nim !== '' && is_file(__DIR__ . '/' . $path)) ? asset($path) : null;
+}
+
+/** Inisial nama, mis. "Muhammad Dhafa" -> "MD". */
+function inisial(string $nama): string
+{
+    $hasil = '';
+    foreach (array_slice(preg_split('/\s+/', trim($nama)), 0, 2) as $k) {
+        $hasil .= strtoupper(substr($k, 0, 1));
     }
-    return '☕';
+    return $hasil;
+}
+
+/** Harga gaya papan menu: 18000 -> "18k", 22500 -> "22,5k". */
+function harga_singkat(int $harga): string
+{
+    return number_format($harga / 1000, $harga % 1000 ? 1 : 0, ',', '.') . 'k';
 }

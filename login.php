@@ -36,9 +36,8 @@ render_header('Masuk', 'login.php');
 ?>
 <div class="form-wrap">
     <div class="kartu kartu-form">
-        <div class="ikon-besar"><?= logo_svg(56) ?></div>
         <h1>Masuk</h1>
-        <p class="muted">Barista <?= e(SERVER_ID) ?> siap melayani pesananmu.</p>
+        <p class="sub">Masuk untuk memesan dan melihat pesananmu.</p>
         <?php if ($error): ?>
             <div class="alert alert-error"><?= e($error) ?></div>
         <?php endif; ?>

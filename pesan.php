@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $items = [];
 
     if (!csrf_valid()) {
-        $errors[] = 'Sesi formulir kedaluwarsa. Silakan coba lagi.';
+        $errors[] = 'Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.';
     }
     foreach ($qtyInput as $menuId => $jumlah) {
         $menuId = (int) $menuId;
@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $items[$menuId] = $jumlah;
     }
     if (!$items && !$errors) {
-        $errors[] = 'Pilih minimal satu menu dulu ya.';
+        $errors[] = 'Belum ada menu yang dipilih. Tekan Tambah pada menu yang kamu mau.';
     }
 
     if (!$errors) {
@@ -55,29 +55,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $pdo->commit();
             flash(sprintf(
-                'Pesanan diterima! %d item, total %s. Dicatat oleh Barista %s.',
+                'Pesanan masuk: %d item, total %s. Dicatat oleh Barista %s.',
                 $totalItem, rupiah($totalHarga), SERVER_ID
             ));
             header('Location: pesanan.php');
             exit;
         } catch (PDOException $ex) {
             $pdo->rollBack();
-            $errors[] = 'Pesanan gagal disimpan. Coba lagi.';
+            $errors[] = 'Pesanan belum tersimpan karena database menolak. Coba lagi.';
         }
     }
 }
 
-render_header('Pesan', 'pesan.php');
+render_header('Menu', 'pesan.php');
 ?>
-<div class="pesan-kepala">
+<div class="kepala-halaman">
     <div>
-        <h1>Mau ngopi apa hari ini, <?= e(explode(' ', $_SESSION['nama'])[0]) ?>?</h1>
-        <p class="muted">Tekan <b>+</b> pada menu yang kamu mau, cek ringkasan, lalu tekan <b>Pesan sekarang</b>.</p>
+        <h1>Mau minum apa, <?= e(explode(' ', $_SESSION['nama'])[0]) ?>?</h1>
+        <p>Tekan Tambah pada menu yang kamu mau. Totalnya langsung muncul di struk.</p>
     </div>
     <?php if ($menu): ?>
         <label class="cari">
-            <span aria-hidden="true">🔍</span>
-            <input type="search" id="cari-menu" placeholder="Cari menu…" aria-label="Cari menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="search" id="cari-menu" placeholder="Cari menu" aria-label="Cari menu" autocomplete="off">
         </label>
     <?php endif; ?>
 </div>
@@ -87,42 +87,40 @@ render_header('Pesan', 'pesan.php');
 <?php endforeach; ?>
 
 <?php if (!$menu): ?>
-    <div class="kartu kosong">
-        Belum ada menu. <a href="menu.php">Tambahkan menu</a> terlebih dahulu.
-    </div>
+    <div class="kartu kosong">Menu belum tersedia. Barista sedang menyiapkannya.</div>
 <?php else: ?>
 <form method="post" class="layout-order" id="form-order">
     <?= csrf_field() ?>
-    <div class="grid-menu" id="grid-menu">
-        <?php foreach ($menu as $m): $id = (int) $m['id']; ?>
-            <div class="kartu menu-item" data-nama="<?= e(strtolower($m['nama'])) ?>">
-                <div class="menu-ikon" aria-hidden="true"><?= ikon_menu($m['nama']) ?></div>
+    <ul class="daftar-menu" id="daftar-menu">
+        <?php foreach ($menu as $m): $id = (int) $m['id']; $q = max(0, (int) ($qtyLama[$id] ?? 0)); ?>
+            <li class="menu-item<?= $q > 0 ? ' dipilih' : '' ?>" data-cari="<?= e(strtolower($m['nama'])) ?>"
+                data-harga="<?= (int) $m['harga'] ?>" data-nama="<?= e($m['nama']) ?>">
                 <div class="menu-info">
                     <h3><?= e($m['nama']) ?></h3>
                     <div class="harga"><?= rupiah($m['harga']) ?></div>
                 </div>
-                <div class="stepper" data-harga="<?= (int) $m['harga'] ?>" data-nama="<?= e($m['nama']) ?>">
-                    <button type="button" class="step-btn" data-step="-1" aria-label="Kurangi <?= e($m['nama']) ?>">−</button>
-                    <input type="number" name="qty[<?= $id ?>]" value="<?= max(0, (int) ($qtyLama[$id] ?? 0)) ?>"
-                           min="0" max="50" inputmode="numeric" aria-label="Jumlah <?= e($m['nama']) ?>">
-                    <button type="button" class="step-btn" data-step="1" aria-label="Tambah <?= e($m['nama']) ?>">+</button>
+                <div class="menu-aksi">
+                    <button type="button" class="btn btn-ghost btn-tambah" data-step="1">Tambah</button>
+                    <div class="stepper">
+                        <button type="button" data-step="-1" aria-label="Kurangi <?= e($m['nama']) ?>">−</button>
+                        <input type="number" name="qty[<?= $id ?>]" value="<?= $q ?>" min="0" max="50"
+                               inputmode="numeric" aria-label="Jumlah <?= e($m['nama']) ?>">
+                        <button type="button" data-step="1" aria-label="Tambah <?= e($m['nama']) ?>">+</button>
+                    </div>
                 </div>
-            </div>
+            </li>
         <?php endforeach; ?>
-        <p class="kosong hidden" id="tidak-ketemu">Menu tidak ditemukan.</p>
-    </div>
+        <li class="tidak-ketemu" id="tidak-ketemu" hidden>Tidak ada menu dengan nama itu.</li>
+    </ul>
 
-    <aside class="kartu ringkasan" id="ringkasan">
-        <h3>Ringkasan pesanan</h3>
-        <ul class="ringkasan-list" id="ringkasan-list">
-            <li class="muted ringkasan-kosong">Belum ada menu dipilih.</li>
+    <aside class="struk" aria-live="polite">
+        <h2>Struk pesanan</h2>
+        <div class="struk-meta">Atas nama <?= e($_SESSION['nama']) ?>, dicatat Barista <?= e(SERVER_ID) ?></div>
+        <ul class="struk-list" id="struk-list">
+            <li class="struk-kosong">Belum ada menu.</li>
         </ul>
-        <div class="ringkasan-total">
-            <span>Total</span>
-            <b id="total-harga">Rp 0</b>
-        </div>
+        <div class="struk-total"><span>Total</span><b id="total-harga">Rp 0</b></div>
         <button type="submit" class="btn btn-primary btn-block" id="tombol-pesan">Pesan sekarang</button>
-        <p class="muted kecil">Pesanan dicatat oleh <b>Barista <?= e(SERVER_ID) ?></b>. Bisa diubah atau dibatalkan di <a href="pesanan.php">Pesanan Saya</a>.</p>
     </aside>
 </form>
 <?php endif; ?>
@@ -132,50 +130,66 @@ $script = <<<'JS'
 (function () {
     var form = document.getElementById('form-order');
     if (!form) return;
+    document.documentElement.classList.add('js');
     var rupiah = function (n) { return 'Rp ' + n.toLocaleString('id-ID'); };
-    var list = document.getElementById('ringkasan-list');
+    var list = document.getElementById('struk-list');
     var total = document.getElementById('total-harga');
     var tombol = document.getElementById('tombol-pesan');
+    var items = Array.prototype.slice.call(form.querySelectorAll('.menu-item'));
 
     function hitung() {
-        var sum = 0, count = 0, html = '';
-        form.querySelectorAll('.stepper').forEach(function (s) {
-            var input = s.querySelector('input');
+        var sum = 0, count = 0;
+        list.textContent = '';
+        items.forEach(function (item) {
+            var input = item.querySelector('input');
             var q = Math.max(0, Math.min(50, parseInt(input.value, 10) || 0));
-            s.closest('.menu-item').classList.toggle('dipilih', q > 0);
+            item.classList.toggle('dipilih', q > 0);
             if (q > 0) {
-                var h = parseInt(s.dataset.harga, 10) * q;
-                sum += h; count += q;
-                var nama = document.createElement('span');
-                nama.textContent = q + '× ' + s.dataset.nama;
-                html += '<li>' + nama.outerHTML + '<span>' + rupiah(h) + '</span></li>';
+                var sub = parseInt(item.dataset.harga, 10) * q;
+                sum += sub; count += q;
+                var li = document.createElement('li');
+                var a = document.createElement('span'); a.textContent = q + '× ' + item.dataset.nama;
+                var b = document.createElement('span'); b.textContent = rupiah(sub);
+                li.appendChild(a); li.appendChild(b); list.appendChild(li);
             }
         });
-        list.innerHTML = html || '<li class="muted ringkasan-kosong">Belum ada menu dipilih.</li>';
+        if (!count) {
+            var kosong = document.createElement('li');
+            kosong.className = 'struk-kosong'; kosong.textContent = 'Belum ada menu.';
+            list.appendChild(kosong);
+        }
         total.textContent = rupiah(sum);
-        tombol.textContent = count ? 'Pesan sekarang · ' + count + ' item' : 'Pesan sekarang';
+        tombol.textContent = count ? 'Pesan ' + count + ' item' : 'Pesan sekarang';
         tombol.disabled = count === 0;
     }
 
     form.addEventListener('click', function (e) {
-        var b = e.target.closest('.step-btn');
+        var b = e.target.closest('[data-step]');
         if (!b) return;
-        var input = b.parentNode.querySelector('input');
-        input.value = Math.max(0, Math.min(50, (parseInt(input.value, 10) || 0) + parseInt(b.dataset.step, 10)));
+        var item = b.closest('.menu-item');
+        var input = item.querySelector('input');
+        var baru = Math.max(0, Math.min(50, (parseInt(input.value, 10) || 0) + parseInt(b.dataset.step, 10)));
+        input.value = baru;
         hitung();
+        if (b.classList.contains('btn-tambah')) item.querySelector('.stepper [data-step="1"]').focus();
+        if (baru === 0) item.querySelector('.btn-tambah').focus();
     });
     form.addEventListener('input', hitung);
 
     var cari = document.getElementById('cari-menu');
-    if (cari) cari.addEventListener('input', function () {
+    var kosong = document.getElementById('tidak-ketemu');
+    function saring() {
         var q = cari.value.trim().toLowerCase(), ada = false;
-        document.querySelectorAll('.menu-item').forEach(function (el) {
-            var cocok = el.dataset.nama.indexOf(q) !== -1;
-            el.classList.toggle('hidden', !cocok);
-            ada = ada || cocok;
+        items.forEach(function (item) {
+            var cocok = item.dataset.cari.indexOf(q) !== -1;
+            item.hidden = !cocok;
+            if (cocok) ada = true;
         });
-        document.getElementById('tidak-ketemu').classList.toggle('hidden', ada);
-    });
+        kosong.hidden = ada;
+    }
+    cari.addEventListener('input', saring);
+    cari.addEventListener('search', saring);
+    cari.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
     hitung();
 })();
 </script>
